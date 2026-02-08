@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragon Ball - OMNI Archive</title>
+
+    <!-- Fuentes y Librerías -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- Estilos CSS -->
+    <style>
+        /* Incluiré el CSS aquí más abajo, en la siguiente parte */
+    </style>
+
+</head>
+<body onkeydown="if(event.key.toLowerCase()==='s') exportArchive()">
+
+    <div class="grid-bg"></div>
+    <div class="glow-overlay"></div>
+
+    <div id="narrator">
+        <div class="ia-icon"><i data-lucide="scroll-text"></i></div>
+        <div class="ia-text" id="iaText">Iniciando protocolo de recuperación de memoria...</div>
+    </div>
+
+    <header class="hero">
+        <img src="" id="heroMedia">
+        <div class="hero-content">
+            <h1 class="hero-title" id="heroTitle">OMNI ARCHIVE</h1>
+            <p id="heroDesc">Selecciona un registro para reconstruir la historia del multiverso.</p>
+        </div>
+    </header>
+
+    <div class="search-hub">
+        <input type="text" id="mainSearch" placeholder="🔍 Buscar guerrero, técnica o saga..." oninput="liveSearch()">
+        <select id="uniFilter" onchange="changeUniverse()">
+            <option value="ALL">🌌 Multiverso Completo</option>
+            <option value="DB">🐉 Dragon Ball</option>
+            <option value="DBZ">⚡ Dragon Ball Z</option>
+            <option value="DBS">🔥 Dragon Ball Super</option>
+            <option value="GT">⚙️ Dragon Ball GT</option>
+        </select>
+    </div>
+
+    <div class="section-label">ENTIDADES REGISTRADAS</div>
+    <div class="scroll-x" id="charContainer"></div>
+
+    <div class="section-label">CONTINUAR EXPLORANDO</div>
+    <div class="media-grid" id="mediaContainer"></div>
+
+    <div class="section-label">ESTRUCTURA DE DATOS (WIKI)</div>
+    <div class="wiki-tree" id="treeContainer"></div>
+
+    <div id="readme" class="hidden">
+        # OMNI-ARCHIVE HYBRID v5.0
+        - Sistema: Híbrido Wiki/Streaming.
+        - Motor: Vanilla JS / CSS3.
+        - Funciones: Exportación (S), Corrupción (Doble Click), IA Narrativa.
+        - Autor: Omni-System.
+    </div>
+
+    <!-- Librerías JavaScript -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        // El código JS lo añado en la siguiente parte.
+
+/* === ESTILO GENERAL === */
+:root {
+    --bg-dark: #1d1f20; /* Fondo oscuro */
+    --bg-light: #f4f4f4; /* Fondo claro */
+    --accent-color: #f4d03f; /* Amarillo dorado */
+    --highlight-color: #e74c3c; /* Rojo fuego */
+    --border-color: #d35400; /* Naranja oscuro */
+    --text-color: #f0f0f0; /* Blanco suave */
+    --font-family-main: 'Press Start 2P', cursive; /* Tipografía retro pixelada */
+    --font-family-sub: 'Fira Sans', sans-serif; /* Fuente secundaria moderna */
+    --shadow-color: rgba(0,0,0,0.5); /* Sombra suave */
+    --glitch-color: #ff0055; /* Color del glitch (rojo) */
+}
+
+/* === FUENTES === */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600&display=swap');
+
+/* === BODY === */
+body {
+    background: var(--bg-dark);
+    color: var(--text-color);
+    font-family: var(--font-family-sub);
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    line-height: 1.5;
+}
+
+h1, h2, h3, h4 {
+    font-family: var(--font-family-main);
+    color: var(--accent-color);
+    text-transform: uppercase;
+    text-shadow: 2px 2px 5px var(--highlight-color);
+}
+
+/* === HEADER (HERO SECTION) === */
+.hero {
+    height: 80vh;
+    background: url('https://example.com/dragonball-hero-bg.jpg') no-repeat center center fixed;
+    background-size: cover;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    color: var(--text-color);
+    padding: 0 5%;
+    box-shadow: 0 0 15px var(--shadow-color);
+}
+
+.hero-title {
+    font-size: clamp(3rem, 8vw, 6rem);
+    text-align: center;
+    background: linear-gradient(to bottom, var(--highlight-color), var(--accent-color));
+    -webkit-background-clip: text;
+    color: transparent;
+    text-shadow: 2px 2px 10px var(--highlight-color);
+}
+
+.hero-content {
+    text-align: center;
+    z-index: 10;
+    padding-bottom: 2rem;
+}
+
+/* === SECCIÓN PERSONAJES === */
+.section-label {
+    font-size: 1.4rem;
+    color: var(--accent-color);
+    text-transform: uppercase;
+    padding: 1rem;
+    letter-spacing: 2px;
+    text-shadow: 1px 1px 3px var(--highlight-color);
+}
+
+.scroll-x {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    padding: 1rem 5% 2rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent-color) var(--bg-dark);
+}
+
+.scroll-x::-webkit-scrollbar {
+    height: 6px;
+}
+
+.scroll-x::-webkit-scrollbar-thumb {
+    background-color: var(--accent-color);
+    border-radius: 3px;
+}
+
+.char-node {
+    flex: 0 0 auto;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease;
+}
+
+.char-node:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px var(--highlight-color);
+    filter: brightness(1.3);
+}
+
+.char-node img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    transition: all 0.3s ease;
+}
+
+.char-node img:hover {
+    transform: scale(1.1);
+}
+
+.char-node span {
+    display: block;
+    margin-top: 10px;
+    font-weight: bold;
+    font-size: 1rem;
+}
+
+/* === CARDS (NETFLIX STYLE) === */
+.media-grid {
+    display: flex;
+    gap: 1rem;
+    padding: 2rem 5%;
+    overflow-x: auto;
+}
+
+.netflix-card {
+    min-width: 260px;
+    height: 150px;
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    border: 3px solid var(--border-color);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 10px var(--accent-color);
+}
+
+.netflix-card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px var(--highlight-color);
+}
+
+.netflix-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.netflix-card .info {
+    position: absolute;
+    bottom: 0;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+    width: 100%;
+    padding: 10px;
+    font-size: 1rem;
+    font-weight: bold;
+    text-align: center;
+    color: var(--accent-color);
+}
+
+/* === ÁRBOL DE DATOS (WIKI) === */
+.wiki-tree {
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    padding: 2rem;
+    margin:
+
+/* === ÁRBOL DE DATOS (WIKI) === */
+.wiki-tree {
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    padding: 2rem;
+    margin: 1rem 5%;
+    box-shadow: 0 0 15px var(--shadow-color);
+}
+
+.node-item {
+    margin-bottom: 1rem;
+    padding-left: 15px;
+    border-left: 3px solid var(--border-color);
+}
+
+.node-trigger {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-family: var(--font-family-main);
+    padding: 10px;
+    font-size: 1.1rem;
+    color: var(--accent-color);
+    transition: color 0.3s ease, background-color 0.3s ease;
+}
+
+.node-trigger:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: var(--highlight-color);
+}
+
+.node-content {
+    max-height: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    color: var(--text-color);
+    transition: max-height 0.3s ease;
+}
+
+.node-item.open > .node-content {
+    max-height: 300px;
+    padding: 10px 0;
+}
+
+.node-item.highlight {
+    border-left-color: var(--highlight-color);
+    background-color: rgba(231, 76, 60, 0.1);
+}
+
+/* === CRONISTA (IA NARRATIVA) === */
+#narrator {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: var(--text-color);
+    border: 2px solid var(--accent-color);
+    border-radius: 15px;
+    padding: 1rem 2rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+#narrator.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.ia-icon {
+    color: var(--highlight-color);
+    font-size: 1.5rem;
+    animation: pulse 2s infinite;
+}
+
+.ia-text {
+    font-family: var(--font-family-sub);
+    font-size: 1rem;
+}
+
+/* === EFECTO GLITCH === */
+@keyframes glitch {
+    0% {
+        transform: translate(0);
+    }
+    33% {
+        transform: translate(-5px, 2px);
+    }
+    66% {
+        transform: translate(5px, -2px);
+    }
+}
+
+body.corrupt {
+    animation: glitch 0.3s infinite;
+    filter: hue-rotate(90deg) contrast(1.5);
+}
+
+/* === ANIMACIONES === */
+@keyframes pulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+
+/* === MEDIA QUERIES (RESPONSIVE) === */
+@media (max-width: 768px) {
+    .hero {
+        height: 60vh;
+    }
+
+    .hero-title {
+        font-size: clamp(2rem, 6vw, 4rem);
+    }
+
+    .media-grid {
+        flex-direction: column;
+    }
+
+    .scroll-x {
+        flex-direction: column;
+    }
+}
+// Función para activar el cronista de IA
+function activateNarrator(text) {
+    const narrator = document.getElementById('narrator');
+    const iaText = document.getElementById('iaText');
+    iaText.innerText = text;
+    narrator.classList.add('active');
+    
+    // El cronista se desactiva después de 5 segundos
+    setTimeout(() => {
+        narrator.classList.remove('active');
+    }, 5000);
+}
+
+// Ejemplo de interacción para el narrador
+function triggerNarrative() {
+    activateNarrator("La aventura comienza en un universo donde los guerreros más poderosos buscan la perfección...");
+}
+
+// Función de búsqueda en tiempo real
+function liveSearch() {
+    const searchQuery = document.getElementById('mainSearch').value.toLowerCase();
+    const charNodes = document.querySelectorAll('.char-node');
+    charNodes.forEach(node => {
+        const text = node.innerText.toLowerCase();
+        if (text.includes(searchQuery)) {
+            node.style.display = 'block';
+        } else {
+            node.style.display = 'none';
+        }
+    });
+}
+
+// Filtrar por universo
+function changeUniverse() {
+    const universe = document.getElementById('uniFilter').value;
+    const charNodes = document.querySelectorAll('.char-node');
+    charNodes.forEach(node => {
+        if (universe === 'ALL' || node.dataset.universe === universe) {
+            node.style.display = 'block';
+        } else {
+            node.style.display = 'none';
+        }
+    });
+}
+
+// Función para exportar el archivo
+function exportArchive() {
+    alert("¡Archivo exportado con éxito!");
+}
+
+// Definimos los logros y reliquias
+const achievements = [
+    { id: "first_exploration", name: "Explorador del Multiverso", description: "Has explorado tu primer universo en el OMNI Archive.", unlocked: false },
+    { id: "legendary_hero", name: "Héroe Legendario", description: "Has desbloqueado a todos los personajes principales de Dragon Ball.", unlocked: false },
+    { id: "universe_master", name: "Maestro del Multiverso", description: "Has cambiado entre todos los universos al menos una vez.", unlocked: false },
+    { id: "perfect_collection", name: "Colección Perfecta", description: "Has visto todos los videos en la galería.", unlocked: false }
+];
+
+let unlockedAchievements = [];
+
+// Función para desbloquear un logro
+function unlockAchievement(achievementId) {
+    const achievement = achievements.find(a => a.id === achievementId);
+    if (achievement && !achievement.unlocked) {
+        achievement.unlocked = true;
+        unlockedAchievements.push(achievement);
+        displayAchievementPopup(achievement);
+    }
+}
+
+// Función para mostrar un popup cuando un logro es desbloqueado
+function displayAchievementPopup(achievement) {
+    const popup = document.createElement('div');
+    popup.classList.add('achievement-popup');
+    popup.innerHTML = `
+        <h3>¡Logro Desbloqueado!</h3>
+        <p><strong>${achievement.name}</strong></p>
+        <p>${achievement.description}</p>
+        <button onclick="closeAchievementPopup(this)">Cerrar</button>
+    `;
+    document.body.appendChild(popup);
+    setTimeout(() => closeAchievementPopup(popup), 5000); // Cierra automáticamente después de 5 segundos
+}
+
+// Función para cerrar el popup
+function closeAchievementPopup(popup) {
+    popup.remove();
+}
+
+// Ejemplo de desbloqueo de logro al activar un personaje
+function activateHero(item) {
+    unlockAchievement("first_exploration"); // Ejemplo al desbloquear el primer logro al activar un héroe
+    // Lógica para activar el héroe...
+}/* === POPUP DE LOGROS === */
+.achievement-popup {
+    position: fixed;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #333;
+    color: #fff;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.8);
+    width: 80%;
+    max-width: 400px;
+    text-align: center;
+    z-index: 1001;
+    opacity: 0;
+    animation: fadeIn 0.5s forwards;
+}
+
+.achievement-popup h3 {
+    font-size: 1.5rem;
+    color: var(--highlight-color);
+}
+
+.achievement-popup button {
+    margin-top: 1rem;
+    padding: 0.5rem 1rem;
+    border: none;
+    background-color: var(--accent-color);
+    color: #fff;
+    font-size: 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.achievement-popup button:hover {
+    background-color: var(--highlight-color);
+}
+
+@keyframes fadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+      }// Cambio de universo con efecto de glitch
+function changeUniverse() {
+    const newUni = document.getElementById('uniFilter').value;
+    
+    if (newUni !== currentUniverse) {
+        triggerGlitch("⚠️ Cambio de universo detectado: ¡Corrupción posible!");
+    }
+    
+    currentUniverse = newUni;
+    
+    const filtered = newUni === "ALL" ? MASTER_DB : MASTER_DB.filter(i => i.uni === newUni);
+    renderAll(filtered);
+}
+
+// Activación del glitch visual
+function triggerGlitch(msg) {
+    document.body.classList.add('corrupt');
+    speak(msg); // Mensaje de narración
+    setTimeout(() => document.body.classList.remove('corrupt'), 3000); // El efecto se detiene después de 3 segundos
+}/* === EFECTOS DE HOVER Y ANIMACIONES === */
+.char-node:hover .ring {
+    transform: scale(1.2);
+    box-shadow: 0 0 20px var(--highlight-color), 0 0 20px var(--highlight-color);
+}
+
+.netflix-card:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 25px var(--highlight-color);
+}
+
+.media-grid .netflix-card img {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.media-grid .netflix-card:hover img {
+    opacity: 1;
+    transform: scale(1.05);
+}
+
+.char-node:hover {
+    transform: scale(1.1);
+    filter: brightness(1.2);
+}
+
+.wiki-tree .node-trigger {
+    background: rgba(0, 0, 0, 0.6);
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+.wiki-tree .node-trigger:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--highlight-color);
+}
+      // Función para exportar el archivo como HTML
+function exportArchive() {
+    const html = document.documentElement.outerHTML;
+    const blob = new Blob([html], {type: 'text/html'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'OMNI_ARCHIVE_DRAGONBALL.html';
+    a.click();
+    speak("💾 Sistema: Clonando núcleo del archivo. Descarga iniciada.");
+}
